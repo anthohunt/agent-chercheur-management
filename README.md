@@ -13,7 +13,7 @@ Every Monday, it reads the latest research and engineering blogs on hierarchical
 - **Reads what is new on hierarchical agent management**: arXiv (cs.MA, cs.AI, cs.SE), AAMAS, NeurIPS, ICLR, ICML and ACL papers, Semantic Scholar citations; engineering blogs of Anthropic (and the Claude Code changelog), OpenAI, Google DeepMind, Microsoft Research (AutoGen, Magentic-One), LangChain (LangGraph), CrewAI; practitioners such as Simon Willison, Lilian Weng, Hamel Husain, Eugene Yan, Latent Space; rising GitHub repositories (OpenHands, MetaGPT). Medium, LinkedIn posts, marketing and anything older than 6 months are excluded.
 - **Suggests at least 3 new leads a week.** Each lead comes from a source less than 3 months old that was never used before, and says what it would change in your system, a risk-free trial with its success measure, the expected gain, effort and risk.
 - **Knows your system from a short, stable description** (the manager's notes and rules, the list of permanent agents), anonymised; it never reads the day's conversations.
-- **Sends the Monday 7 a.m. email**: a sentence to paste into a Claude Code session, the leads to decide (`decider M0712-1 oui`), every source read (kept or dropped, with the reason) and its three indicators.
+- **Sends the Monday 7 a.m. email**: a sentence to paste into a Claude Code session, the leads to decide (idea, trial, gain), one line for the dropped sources and its two indicators.
 
 ## How it works
 
@@ -126,7 +126,7 @@ Chaque lundi, il lit la recherche et les blogs techniques récents sur le manage
 - **Lit ce qui sort sur le management hiérarchique d'agents** : arXiv (cs.MA, cs.AI, cs.SE), actes d'AAMAS, NeurIPS, ICLR, ICML et ACL, citations suivies sur Semantic Scholar ; blogs d'Anthropic (et changelog de Claude Code), OpenAI, Google DeepMind, Microsoft Research (AutoGen, Magentic-One), LangChain (LangGraph), CrewAI ; praticiens (Simon Willison, Lilian Weng, Hamel Husain, Eugene Yan, Latent Space) ; dépôts GitHub montants (OpenHands, MetaGPT). Exclus : Medium, posts LinkedIn, contenus marketing, tout ce qui a plus de 6 mois.
 - **Propose au moins 3 pistes nouvelles par semaine.** Chacune vient d'une source de moins de 3 mois jamais utilisée, et dit ce qu'elle changerait chez toi, un essai sans risque avec sa mesure de succès, le gain attendu, l'effort et le risque.
 - **Connaît ton système par une description courte et stable** (dossier et règles du manager, liste des agents permanents), anonymisée ; il ne lit jamais les conversations du jour.
-- **Envoie le mail du lundi 7 h** : une phrase à coller dans une session Claude Code, les pistes à décider (`decider M0712-1 oui`), toutes les sources lues (retenues ou écartées, avec la raison) et ses trois indicateurs.
+- **Envoie le mail du lundi 7 h** : une phrase à coller dans une session Claude Code, les pistes à décider (idée, essai, gain), une ligne pour les sources écartées et ses deux indicateurs.
 
 ### Comment il marche
 

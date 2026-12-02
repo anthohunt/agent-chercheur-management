@@ -13,7 +13,7 @@ if [ "$H" = local ]; then   # sur cette machine (celle du manager) : ~/chercheur
   echo "déployé ici ($HOME/chercheur-management)"; exit 0
 fi
 rsync -a --exclude .git --exclude donnees --exclude donnees-essai --exclude mails --exclude docs --exclude '*.local' --exclude deployer.sh \
-  --exclude extraire-journee.py --exclude lire-reponses.py --exclude programmer-mail.sh --exclude __pycache__ ./ "$H":chercheur-management/
+  --exclude lire-reponses.py --exclude programmer-mail.sh --exclude __pycache__ ./ "$H":chercheur-management/
 ssh "$H" 'chmod +x ~/chercheur-management/*.sh ~/chercheur-management/*.py && mkdir -p ~/chercheur-management/donnees ~/chercheur-management/donnees-essai'
 [ -f anonymiser.local ] && rsync -a anonymiser.local "$H":chercheur-management/donnees/anonymiser.local
 echo "déployé sur $H"

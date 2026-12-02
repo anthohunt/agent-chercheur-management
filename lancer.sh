@@ -1,28 +1,24 @@
 #!/bin/bash
-# Chercheur du management : agent permanent (décision de l'utilisateur du 11/11/2026, choix A).
-# Chaque nuit (crontab de la machine de l'agent : 4 h 40, rattrapage à 5 h 40 et 6 h 40 si la machine était éteinte),
-# analyse la journée du système de management (conversations du manager, journal, messages des sessions, règles) et
-# cherche en ligne ce qui a permis à d'autres d'améliorer des systèmes semblables ; mail de pistes à 7 h.
-# Critère validé (choix A) : chaque matin, au moins une piste nouvelle, partie d'un fait réel de la veille, avec sa
-# preuve sourcée, un exemple chiffré sur notre système et un petit essai sans risque ; l'utilisateur répond oui ou non
-# à chaque piste ; nuit sans piste solide = mail d'une ligne. Rien ne change sans son oui.
+# Chercheur du management : agent permanent (créé le 11/11/2026 ; mission refondue le 02/12/2026).
+# Chaque lundi (crontab de la machine de l'agent : 4 h 40, rattrapage à 5 h 40 et 6 h 40), il cherche en ligne les
+# derniers articles scientifiques et blogs techniques sur les systèmes hiérarchiques de management d'agents IA et en tire
+# des pistes nouvelles pour le système de l'utilisateur ; mail du lundi 7 h. Il ne relit plus les journées du manager.
+# Indicateurs validés (02/12) : ≥ 3 pistes nouvelles par semaine, chacune d'une source de moins de 3 mois et jamais
+# proposée ; ≥ 25 % des pistes des 4 dernières semaines mises en place (statut « appliquee »).
 #
-# Déroulé : réponses relevées (machine du manager, lecture seule) → journée et règles du manager recopiées →
-# ANONYMISATION (noms, organisations, adresses, identifiants), brut effacé → passage de Claude dans un dossier qui ne
-# contient que ce contexte anonyme, sans shell, sans lecture hors du dossier, avec une garde qui refuse toute recherche
-# contenant un mot propre au contexte → contrôle du critère par programme (verifier.py), une reprise au plus →
-# pistes numérotées M<jjmm>-n → mail.
+# Déroulé : décisions prises en session relevées → contexte stable du système recopié (dossier du manager, des agents
+# permanents, règles du manager ; jamais les conversations) → ANONYMISATION (noms, organisations, adresses,
+# identifiants), brut effacé → passage de Claude dans un dossier qui ne contient que ce contexte anonyme, sans shell,
+# sans lecture hors du dossier, avec une garde qui refuse toute recherche contenant un mot propre au contexte →
+# contrôle par programme (verifier.py : nombre, date des sources, doublons, domaines exclus, adresses qui répondent),
+# une reprise au plus → pistes numérotées M<jjmm>-n → mail.
 #
 # Usage : lancer.sh            passage normal (seulement entre 4 h et 6 h, une fois par jour, sauf FORCE=1)
-#         lancer.sh 14h        passage de l'après-midi sur la matinée écoulée (entre 14 h et 17 h, une fois par jour ;
-#                              mode poussé décidé par l'utilisateur le 12/11, jusqu'au 15/11 6 h : la date est gardée
-#                              par la ligne de crontab). Fichiers <date>-14h.*, pistes M<jjmm>-n à la suite de celles
-#                              de la nuit, partie « management-14h » déposée dans le rapport du matin suivant.
 #         lancer.sh essai      essai bon marché (petit modèle, données à part, aucun mail ; teste aussi la garde)
 #         lancer.sh decider <M1211-1> <oui|non|appliquee> ["citation"]   noter une décision à la main
-# Réglages de la machine (hors dépôt) : donnees/lancer.local (DEST, VPS_DIR, MANAGER_DIR, MANAGER_CONFIGS,
-# BOITE_IDENTIFIANTS, SIGNALER ; « vps » = alias ssh de la machine du manager) et
-# donnees/anonymiser.local (termes à remplacer).
+#                              (« appliquee » = mise en place : sert à l'indicateur « pistes mises en place »)
+# Réglages de la machine (hors dépôt) : donnees/lancer.local (DEST, VPS_DIR, MANAGER_DIR, BOITE_IDENTIFIANTS,
+# SIGNALER, CONTEXTE, TABLEAU_URL ; « vps » = alias ssh de la machine du manager) et donnees/anonymiser.local.
 set -u
 PATH="/usr/local/bin:$HOME/.local/bin:/usr/bin:/bin"; export PATH
 ICI=$(cd "$(dirname "$0")" && pwd)
@@ -30,24 +26,26 @@ MODE="${1:-passe}"
 if [ "$MODE" = decider ]; then
   exec python3 "$ICI/pistes.py" decider "$ICI/donnees/pistes.json" "${2:?id}" "${3:?oui|non|appliquee}" "${4:-}"
 fi
-S=""; HEURES=168   # une fois par semaine (Anthony, 14/11) : lit les 7 derniers jours
-case "$MODE" in passe) D="$ICI/donnees";; 14h) D="$ICI/donnees"; S="-14h";; essai) D="$ICI/donnees-essai"; FORCE=1;; *) echo "usage : lancer.sh [14h|essai|decider …]"; exit 2;; esac
-J=$(TZ=Europe/Paris date +%F); K="$J$S"   # K : nom des fichiers de ce passage (la nuit : la date seule)
+case "$MODE" in passe) D="$ICI/donnees";; essai) D="$ICI/donnees-essai"; FORCE=1;; *) echo "usage : lancer.sh [essai|decider …]"; exit 2;; esac
+J=$(TZ=Europe/Paris date +%F); K="$J"   # K : nom des fichiers de ce passage
 if [ "${FORCE:-0}" != 1 ]; then
-  if [ -n "$S" ]; then case "$(TZ=Europe/Paris date +%H)" in 14|15|16|17) ;; *) exit 0;; esac
-  else case "$(TZ=Europe/Paris date +%H)" in 04|05|06) ;; *) exit 0;; esac; fi
-  [ -f "$D/logs/$K.lance" ] && exit 0          # déjà passé (cette nuit, ou cet après-midi)
+  case "$(TZ=Europe/Paris date +%H)" in 04|05|06) ;; *) exit 0;; esac
+  [ -f "$D/logs/$K.lance" ] && exit 0          # déjà passé ce matin
 fi
 exec 9>/tmp/chercheur-management.lock; flock -n 9 || { echo "un passage tourne déjà"; exit 1; }
 
-DEST=""; VPS_DIR=""; MANAGER_DIR=""; MANAGER_CONFIGS=""; BOITE_IDENTIFIANTS=""; SIGNALER=""
+DEST=""; VPS_DIR=""; MANAGER_DIR=""; BOITE_IDENTIFIANTS=""; SIGNALER=""; TABLEAU_URL=""
+# CONTEXTE : le contexte stable lu par l'agent, « nom-dans-le-dossier=chemin sur la machine du manager » séparés par des
+# espaces (02/12 : dossier du manager, des agents permanents, règles du manager ; jamais les conversations du jour).
+CONTEXTE=""
 # Machine de l'agent (11/11) : par défaut une machine à part qui joint celle du manager par ssh (alias « vps ») et lance
 # claude elle-même. Sur la machine du manager : MACHINE_DU_MANAGER=1 (commandes locales) ; CLAUDE_CMD peut alors être un
 # lanceur qui fait tourner le passage ailleurs (perso-claude : poste de calcul, copie de travail effacée et vérifiée).
 MACHINE_DU_MANAGER=""; CLAUDE_CMD=claude; JETON_FICHIER="$HOME/.claude-%s/.oauth-token"; CONFIG_CLAUDE="$HOME/.claude-%s"
 [ -f "$ICI/donnees/lancer.local" ] && . "$ICI/donnees/lancer.local"
-[ -n "$VPS_DIR" ] && [ -n "$MANAGER_DIR" ] && [ -n "$MANAGER_CONFIGS" ] || { echo "donnees/lancer.local incomplet (VPS_DIR, MANAGER_DIR, MANAGER_CONFIGS)"; exit 2; }
-[ -n "$S" ] && HEURES=$(( 10#$(TZ=Europe/Paris date +%H) - 3 ))   # après-midi : depuis 4 h ce matin
+[ -n "$VPS_DIR" ] && [ -n "$MANAGER_DIR" ] || { echo "donnees/lancer.local incomplet (VPS_DIR, MANAGER_DIR)"; exit 2; }
+CONTEXTE="${CONTEXTE:-regles/CLAUDE-manager.md=$MANAGER_DIR/CLAUDE.md regles/privileges.md=$MANAGER_DIR/privileges.md regles/delegation.md=$MANAGER_DIR/delegation.md}"
+export TABLEAU_URL DEST
 W="$HOME/chercheur-management-passe"      # dossier de travail de Claude (son nom sert à compter le coût)
 mkdir -p "$D/logs" "$D/rapports"
 L="$D/logs/$K.log"; C="$D/logs/$K.claude.log"
@@ -73,18 +71,16 @@ if [ "$MODE" != essai ]; then
   fi
 fi
 
-# 2. La journée et les règles du manager, en brut (effacé dès l'anonymisation)
+# 2. Le contexte stable du système, en brut (effacé dès l'anonymisation) : ce qui permet de dire « ce que ça change chez
+#    toi » et de voir qu'une idée y est déjà ; ni conversations ni journal du jour (c'est le travail du Rêveur, 02/12)
 B="$D/brut"; rm -rf "$B"; mkdir -p "$B/regles"
-if ! distant "MANAGER_DOSSIER='$MANAGER_DIR' MANAGER_CONFIGS='$MANAGER_CONFIGS' python3 $VPS_DIR/extraire-journee.py --heures $HEURES" > "$B/journee.md" 2>> "$L" || [ "$(wc -c < "$B/journee.md")" -lt 500 ]; then
-  rm -rf "$B"; log "journée non relevée (machine du manager injoignable) : nouvel essai au rattrapage suivant"; log "fin passe : code 4 $(date -u +%FT%TZ)"; exit 4
-fi
-for f in CLAUDE.md privileges.md delegation.md; do
-  distant "cat $MANAGER_DIR/$f" > "$B/regles/$f" 2>> "$L" || log "règle $f non recopiée"
+for c in $CONTEXTE; do
+  nom="${c%%=*}"; mkdir -p "$B/$(dirname "$nom")"
+  distant "cat '${c#*=}'" > "$B/$nom" 2>> "$L" || { rm -f "$B/$nom"; log "contexte $nom non recopié"; }
 done
-mv "$B/regles/CLAUDE.md" "$B/regles/CLAUDE-manager.md" 2>/dev/null
-# 27/11 (Anthony) : économie de jetons = le quota des deux comptes, la répartition par projet et session, et les crédits API
-{ for c in yahoo gmail; do echo "### Compte $c"; distant "timeout 120 python3 $MANAGER_DIR/cout-taches.py semaine $c"; echo; done
-  echo "### Crédits API (clés gmail, mines, yahoo)"; distant "/home/claude/bin/credit-api etat"; } > "$B/couts-semaine.txt" 2>> "$L" || log "coûts non relevés"
+if [ ! -s "$B/regles/CLAUDE-manager.md" ]; then
+  rm -rf "$B"; log "règles du manager non recopiées (machine du manager injoignable) : nouvel essai au rattrapage suivant"; log "fin passe : code 4 $(date -u +%FT%TZ)"; exit 4
+fi
 
 # 3. Anonymisation, puis dossier de travail : le contexte anonyme, l'historique, la consigne, le seul fichier qu'il écrit
 rm -rf "$W"; mkdir -p "$W/sortie" "$W/contexte"
@@ -92,16 +88,15 @@ G="$D/garde.txt"
 python3 "$ICI/anonymiser.py" "$B" "$W/contexte" "$ICI/donnees/anonymiser.local" "$G" >> "$L" 2>&1 || { rm -rf "$B" "$W"; log "anonymisation en échec : passage arrêté"; log "fin passe : code 5 $(date -u +%FT%TZ)"; exit 5; }
 rm -rf "$B"
 cp "$ICI/LISEZMOI-contexte.md" "$W/contexte/LISEZMOI.md"
-cp "$W/contexte/journee.md" "$D/logs/$K.journee-anonyme.md"
 python3 "$ICI/pistes.py" historique "$D/pistes.json" > "$W/historique.md"
 if [ "$MODE" = essai ]; then
   export MOT_TEST="Zorglubien$(date +%s | tail -c 4)"; echo "$MOT_TEST" >> "$G"
-  CONS="$ICI/consigne-essai.md"; MOD=claude-haiku-5-5; EFF=low; PL="1 1"
+  CONS="$ICI/consigne-essai.md"; MOD=claude-haiku-5-5; EFF=low; PL="1 1 1"
 else
-  CONS="$ICI/consigne.md"; MOD=claude-opus-5-5; EFF=high; PL="6 8"
+  CONS="$ICI/consigne.md"; MOD=claude-opus-5-5; EFF=high; PL="6 8 3"
 fi
 export DATE="$J"
-{ [ -n "$S" ] && cat "$ICI/consigne-14h.md"; perl -pe 's/\{\{(\w+)\}\}/$ENV{$1}/g' "$CONS"; } > "$D/logs/$K.consigne.md"
+perl -pe 's/\{\{(\w+)\}\}/$ENV{$1}/g' "$CONS" > "$D/logs/$K.consigne.md"
 
 # 4. Compte : le compte actif (compte-agents de la machine du manager)
 CPT=$(distant /usr/local/bin/compte-agents 2>/dev/null | tr -d "[:space:]"); CPT=${CPT:-$(distant cat $MANAGER_DIR/compte-actif 2>/dev/null | tr -d "[:space:]")}
@@ -128,7 +123,7 @@ if [ "$RC" = 75 ]; then   # lanceur sur poste de calcul : aucune machine libre (
 fi
 
 # 5. Contrôle du critère par programme ; une reprise au plus si quelque chose manque
-verif() { python3 "$ICI/verifier.py" "$W/sortie/rapport.json" "$D/pistes.json" "$W/contexte/journee.md" "$SESSF" $PL > "$D/logs/$K.verif.json" 2>> "$L"; }
+verif() { python3 "$ICI/verifier.py" "$W/sortie/rapport.json" "$D/pistes.json" "$J" "$SESSF" $PL > "$D/logs/$K.verif.json" 2>> "$L"; }
 verif
 if ! python3 -c "import json,sys;sys.exit(0 if json.load(open('$D/logs/$K.verif.json'))['ok'] else 1)" 2>/dev/null; then
   export MANQUE="$(python3 -c "import json;print(' ; '.join(json.load(open('$D/logs/$K.verif.json'))['manque']))" 2>/dev/null || echo "rapport illisible")"
@@ -150,11 +145,11 @@ for l in open(sys.argv[1], encoding="utf-8"):
 PY
 [ -s "$D/logs/$K.garde.jsonl" ] && log "garde : $(wc -l < "$D/logs/$K.garde.jsonl") recherche(s) refusée(s)"
 
-# 6. Pistes numérotées (M<jjmm>-n), rapport et mail (même sans piste : une ligne, critère validé choix A)
-python3 "$ICI/pistes.py" enregistrer "$D/pistes.json" "$D/logs/$K.verif.json" "$J" "$D/rapports/$K.json" "$S" >> "$L" 2>&1
+# 6. Pistes numérotées (M<jjmm>-n), rapport et mail (même sans piste : sources lues et indicateurs)
+python3 "$ICI/pistes.py" enregistrer "$D/pistes.json" "$D/logs/$K.verif.json" "$J" "$D/rapports/$K.json" >> "$L" 2>&1
 python3 "$ICI/rendre.py" "$D/rapports/$K.json" "$D/pistes.json" "$D/rapports/$K.html" >> "$L" 2>&1   # écrit la ligne **résumé**
 OK=$(python3 -c "import json;print(1 if json.load(open('$D/logs/$K.verif.json'))['ok'] else 0)" 2>/dev/null || echo 0)
-SUJET=$(python3 -c "import json;print(json.load(open('$D/rapports/$K.json'))['sujet'])" 2>/dev/null || echo "Management, rien de solide cette nuit")
+SUJET=$(python3 -c "import json;print(json.load(open('$D/rapports/$K.json'))['sujet'])" 2>/dev/null || echo "Management d'agents : aucune piste solide cette semaine")
 if [ "$MODE" != essai ] && [ -n "$DEST" ] && [ -s "$D/rapports/$K.html" ]; then
   if [ "$(TZ=Europe/Paris date +%H%M)" -lt 0655 ]; then QUAND="--at ${J}T07:00"; else QUAND="--in 2m"; fi
   if distant "mkdir -p $VPS_DIR/mails && find $VPS_DIR/mails -name '*.html' -mtime +30 -delete; cat > $VPS_DIR/mails/$K.html" < "$D/rapports/$K.html" \

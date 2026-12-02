@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Contrôle, par programme, du critère validé par l'utilisateur (11/11/2026, choix A) : chaque matin, au moins une piste
-nouvelle pour améliorer le système de management, partie d'un fait réel de la veille, avec sa preuve sourcée, un exemple
-chiffré sur notre système et un petit essai sans risque. Plus le minimum d'effort (recherches web et pages lues,
-comptées dans la session de Claude).
+"""Contrôle, par programme, de ce qui est contrôlable dans les indicateurs validés par l'utilisateur (02/12/2026) :
+chaque semaine au moins 3 pistes nouvelles, chacune tirée d'une source de moins de 3 mois, jamais proposée avant
+(même idée ou même source, contre pistes.json), hors domaines exclus (Medium, LinkedIn) ; chaque piste complète
+(source datée, idée, chez toi, essai, gain, effort, risque) et sa source qui répond. Plus le minimum d'effort
+(recherches web et pages lues, comptées dans la session de Claude).
 
-usage : verifier.py <rapport.json> <pistes.json> <journee.md> <session.jsonl> <min_recherches> <min_pages>
-Écrit sur la sortie : {"ok", "manque", "valides", "ecartees", "effort", "resume", "suivi"}."""
-import json, re, sys, unicodedata, urllib.error, urllib.request
+usage : verifier.py <rapport.json> <pistes.json> <AAAA-MM-JJ du passage> <session.jsonl> <min_recherches> <min_pages> [min_pistes]
+Écrit sur la sortie : {"ok", "manque", "valides", "ecartees", "lu", "effort", "resume"}."""
+import calendar, datetime, json, re, sys, unicodedata, urllib.error, urllib.request
+from urllib.parse import urlsplit
 
 DOMAINES = {"aiguillage", "suivi", "decisions", "ressources", "communication"}
-CHAMPS = ("titre", "idee", "changement", "preuve", "exemple", "essai")
-MAX_PISTES = 3
+CHAMPS = ("titre", "idee", "chez_toi", "essai", "gain", "effort", "risque")
+EXCLUS = ("medium.com", "linkedin.com", "lnkd.in", "towardsdatascience.com")   # cadre de sources validé le 02/12
+MAX_PISTES, MIN_PISTES, AGE_MAX = 5, 3, 92   # jours : « source de moins de 3 mois »
 
 
 def norm(t):
@@ -71,10 +74,58 @@ def effort(session):
     return n
 
 
+def date_source(s):
+    """AAAA-MM-JJ (ou AAAA-MM : dernier jour du mois) → date, sinon None."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})(?:-(\d{2}))?", str(s or "").strip()[:10])
+    if not m:
+        return None
+    a, mo = int(m.group(1)), int(m.group(2))
+    try:
+        return datetime.date(a, mo, int(m.group(3)) if m.group(3) else calendar.monthrange(a, mo)[1])
+    except ValueError:
+        return None
+
+
+def hote(u):
+    try:
+        return (urlsplit(u).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def exclu(u):
+    h = hote(u)
+    return any(h == d or h.endswith("." + d) for d in EXCLUS)
+
+
+def cle_url(u):
+    """Adresse comparable : sans schéma, www, fragment, paramètres ni / final ; arXiv sans numéro de version."""
+    try:
+        s = urlsplit(str(u or "").strip())
+    except ValueError:
+        return ""
+    h = (s.hostname or "").lower()
+    h = h[4:] if h.startswith("www.") else h
+    p = re.sub(r"/+$", "", s.path)
+    if h.endswith("arxiv.org"):
+        p = re.sub(r"^/(abs|pdf|html)/", "/abs/", re.sub(r"v\d+(\.pdf)?$", "", p))
+    return h + p
+
+
+def urls_de(p):
+    """Toutes les adresses de sources d'une piste, ancien format (sources: [...]) comme nouveau (source: {...})."""
+    L = [s.get("url", "") for s in (p.get("sources") or []) if isinstance(s, dict)]
+    if isinstance(p.get("source"), dict):
+        L.append(p["source"].get("url", ""))
+    return {cle_url(u) for u in L if u}
+
+
 def main():
-    rapport, histo, journee, session, min_r, min_p = sys.argv[1:7]
+    rapport, histo, jour, session, min_r, min_p = sys.argv[1:7]
     min_r, min_p = int(min_r), int(min_p)
-    out = {"ok": False, "manque": [], "valides": [], "ecartees": [], "effort": effort(session), "resume": "", "suivi": []}
+    min_pistes = int(sys.argv[7]) if len(sys.argv) > 7 else MIN_PISTES
+    J = datetime.date.fromisoformat(jour)
+    out = {"ok": False, "manque": [], "valides": [], "ecartees": [], "lu": [], "effort": effort(session), "resume": ""}
     try:
         r = json.load(open(rapport, encoding="utf-8"))
     except (OSError, ValueError) as e:
@@ -84,58 +135,76 @@ def main():
         anciennes = json.load(open(histo, encoding="utf-8"))
     except (OSError, ValueError):
         anciennes = []
-    try:
-        jour = norm(open(journee, encoding="utf-8").read())
-    except OSError:
-        jour = ""
-    out["resume"] = str(r.get("resume", ""))[:400]
-    out["suivi"] = [s for s in r.get("suivi", []) if isinstance(s, dict) and s.get("id") and s.get("note")][:10]
-    deja = [(a.get("titre", ""), {s.get("url") for s in a.get("sources", [])}) for a in anciennes]
+    out["resume"] = str(r.get("resume", ""))[:600]
+    deja = [(a.get("titre", ""), urls_de(a)) for a in anciennes]
     cache = {}
-    for p in (r.get("pistes") or [])[:8]:
+    for p in (r.get("pistes") or [])[:10]:
         if not isinstance(p, dict):
             continue
         titre = str(p.get("titre", "")).strip()
-        fait = p.get("fait") if isinstance(p.get("fait"), dict) else {}
-        cit = norm(str(fait.get("citation", "")))
+        s = p.get("source") if isinstance(p.get("source"), dict) else {}
+        u = str(s.get("url", "")).strip()
+        d = date_source(s.get("date"))
         raison = None
         if str(p.get("domaine", "")).strip().lower() not in DOMAINES:
             raison = "domaine absent ou inconnu (%s)" % ", ".join(sorted(DOMAINES))
-        elif any(not str(p.get(c, "")).strip() for c in CHAMPS):
-            raison = "il manque un des champs exigés (titre, idée, changement, preuve, exemple chiffré, essai sans risque)"
-        elif len(cit) < 25:
-            raison = "le fait de la veille n'est pas cité (au moins 25 caractères, mot pour mot)"
-        elif cit not in jour:
-            raison = "la citation du fait de la veille ne se trouve pas mot pour mot dans contexte/journee.md"
-        elif not re.search(r"\d", str(p.get("exemple", ""))):
-            raison = "l'exemple sur notre système n'a aucun chiffre"
+        elif any(not (p.get(c) if isinstance(p.get(c), dict) else str(p.get(c, "")).strip()) for c in CHAMPS):
+            raison = "il manque un des champs exigés (titre, idée, chez toi, essai, gain, effort, risque)"
+        elif not s.get("titre") or not u.startswith("https://"):
+            raison = "source sans titre ou sans adresse https"
+        elif exclu(u):
+            raison = "source d'un domaine exclu (%s)" % hote(u)
+        elif not d:
+            raison = "source sans date lisible (AAAA-MM-JJ)"
+        elif d > J + datetime.timedelta(days=1):
+            raison = "date de la source dans le futur (%s)" % d
+        elif (J - d).days > AGE_MAX:
+            raison = "source de plus de 3 mois (%s)" % d
         else:
-            urls = [s.get("url", "") for s in p.get("sources", []) if isinstance(s, dict)]
-            urls = [u for u in urls if isinstance(u, str) and u.startswith("https://")]
-            if not urls:
-                raison = "aucune source en https"
+            if u not in cache:
+                cache[u] = repond(u)
+            if not cache[u]:
+                raison = "la source ne répond pas (adresse introuvable)"
             else:
-                for u in urls:
-                    if u not in cache:
-                        cache[u] = repond(u)
-                if not any(cache[u] for u in urls):
-                    raison = "aucune source ne répond (adresse introuvable)"
-                else:
-                    bonnes = {u for u in urls if cache[u]}
-                    for t, us in deja + [(v["titre"], {s["url"] for s in v["sources"]}) for v in out["valides"]]:
-                        if proche(titre, t) or (bonnes and bonnes <= us and proche(titre, t, 0.25)):
-                            raison = "déjà proposée (proche de « %s »)" % t[:80]
-                            break
-                    if not raison:
-                        p = dict(p, domaine=str(p["domaine"]).strip().lower(), titre=titre,
-                                 sources=[dict(s, repond=cache.get(s.get("url"), False)) for s in p.get("sources", []) if isinstance(s, dict)])
-                        out["valides"].append(p)
-                        if len(out["valides"]) >= MAX_PISTES:
-                            break
-                        continue
-        out["ecartees"].append({"titre": titre[:120], "raison": raison})
-    if not out["valides"]:
-        out["manque"].append("aucune piste ne remplit le critère" + (
+                k = cle_url(u)
+                for t, us in deja + [(v["titre"], urls_de(v)) for v in out["valides"]]:
+                    if k in us:
+                        raison = "source déjà citée (piste « %s »)" % t[:80]
+                        break
+                    if proche(titre, t):
+                        raison = "déjà proposée (proche de « %s »)" % t[:80]
+                        break
+                if not raison:
+                    out["valides"].append(dict(p, domaine=str(p["domaine"]).strip().lower(), titre=titre,
+                                               source=dict(s, date=d.isoformat(), repond=True)))
+                    if len(out["valides"]) >= MAX_PISTES:
+                        break
+                    continue
+        out["ecartees"].append({"titre": titre[:120], "url": u, "raison": raison})
+    # Sources lues : celles des pistes gardées sont « retenues », celles des pistes écartées le sont avec la raison du contrôle
+    gardees = {cle_url(v["source"]["url"]) for v in out["valides"]}
+    refus = {cle_url(e["url"]): e["raison"] for e in out["ecartees"] if e.get("url")}
+    vus = set()
+    for x in (r.get("lu") or [])[:60]:
+        if not isinstance(x, dict) or not x.get("url"):
+            continue
+        k = cle_url(x["url"])
+        if k in vus:
+            continue
+        vus.add(k)
+        y = {c: str(x.get(c, ""))[:400] for c in ("titre", "url", "date", "ligne", "raison")}
+        y["retenu"] = k in gardees
+        if not y["retenu"] and x.get("retenu"):
+            y["raison"] = "écartée au contrôle : " + refus.get(k, "piste non gardée")
+        elif not y["retenu"] and exclu(x["url"]):
+            y["raison"] = y["raison"] or "domaine exclu"
+        out["lu"].append(y)
+    for v in out["valides"]:   # une source retenue absente de « lu » y est ajoutée
+        if cle_url(v["source"]["url"]) not in vus:
+            s = v["source"]
+            out["lu"].insert(0, {"titre": s.get("titre", ""), "url": s["url"], "date": s["date"], "ligne": v.get("idee", "")[:300], "raison": "", "retenu": True})
+    if len(out["valides"]) < min_pistes:
+        out["manque"].append("%d piste(s) valable(s), il en faut au moins %d" % (len(out["valides"]), min_pistes) + (
             " (" + " ; ".join("%s : %s" % (e["titre"][:60] or "sans titre", e["raison"]) for e in out["ecartees"]) + ")" if out["ecartees"] else ""))
     e = out["effort"]
     if e["recherches"] < min_r:

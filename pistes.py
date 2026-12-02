@@ -147,8 +147,8 @@ def indicateurs(P, r):
     A = [p for p in F if p.get("statut") == "appliquee"]
     t2 = len(A) / len(F) if F else None
     return [
-        {"nom": "Pistes nouvelles, sources de moins de 3 mois", "valeur": str(n1), "objectif": "≥ 3", "ok": n1 >= 3},
-        {"nom": "Pistes mises en place (4 dernières semaines)", "valeur": "%d %%" % round(100 * t2) if t2 is not None else "—",
+        {"nom": "Pistes nouvelles, sources de moins de 3 mois", "court": "Pistes nouvelles", "valeur": str(n1), "objectif": "≥ 3", "ok": n1 >= 3},
+        {"nom": "Pistes mises en place (4 dernières semaines)", "court": "Mises en place (4 semaines)", "valeur": "%d %%" % round(100 * t2) if t2 is not None else "—",
          "objectif": "≥ 25 %", "ok": t2 is not None and t2 >= .25, "detail": "%d sur %d" % (len(A), len(F))},
     ]
 

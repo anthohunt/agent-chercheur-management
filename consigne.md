@@ -41,11 +41,11 @@ Fais au moins 6 recherches web et lis au moins 8 pages. Commence par ce qui est 
 Chaque piste :
 - **une source précise** : titre, adresse, date (AAAA-MM-JJ), auteurs ; ce qu'elle a mesuré, sur quoi, avec quels
   chiffres. Pas de mesure = pas de piste (une opinion de blog sans résultat se range dans `lu`, écartée) ;
-- **l'idée** en 2 phrases simples ;
+- **l'idée** en une phrase simple de 15 mots au plus ;
 - **chez toi** : ce que ça changerait concrètement dans le système de l'utilisateur (quelle règle, quel outil, quel
-  geste du manager ou des agents), en t'appuyant sur `contexte/` ; dis si quelque chose d'approchant existe déjà ;
+  geste du manager ou des agents), en t'appuyant sur `contexte/` ; dis si quelque chose d'approchant existe déjà. Dans le rapport : 12 mots au plus, un fait daté ou chiffré ;
 - **un essai sans risque** : à part, sur des données déjà là, sans toucher au système en service ; ce qu'on mesure et
-  le résultat qui dirait « ça marche » ;
+  le résultat qui dirait « ça marche » (une ligne : « <essai> ; réussi si <mesure> », 15 mots au plus) ;
 - **le gain attendu**, chiffré si possible (temps de l'utilisateur, relances, sessions bloquées, part du quota) ;
 - **l'effort** (petit, moyen, gros) et **le risque** en quelques mots.
 
@@ -73,11 +73,11 @@ Un seul objet JSON, exactement de cette forme :
   "pistes": [
     {
       "domaine": "aiguillage | suivi | decisions | ressources | communication",
-      "titre": "le nom de la piste, en quelques mots, dit comme une action",
+      "titre": "le nom de la piste, 6 mots au plus, dit comme une action",
       "source": {"titre": "titre exact", "url": "https://…", "date": "AAAA-MM-JJ", "auteurs": "Nom et al.", "publie": "arXiv | blog Anthropic | …"},
-      "idee": "2 phrases simples",
-      "chez_toi": "ce que ça change concrètement chez l'utilisateur (1 à 2 phrases)",
-      "essai": "l'essai sans risque et sa mesure de succès (1 à 2 phrases)",
+      "idee": "une phrase simple, 15 mots au plus",
+      "chez_toi": "le fait chez l'utilisateur qui rend la piste utile, 12 mots au plus (date ou chiffre)",
+      "essai": "<essai sans risque> ; réussi si <mesure>, 15 mots au plus",
       "gain": {"chiffre": "1 à 1,5 %", "suite": "du quota de la semaine"},
       "effort": "petit | moyen | gros",
       "risque": "en 2 à 4 mots : « faible », « touche aux secrets »…",
@@ -85,7 +85,7 @@ Un seul objet JSON, exactement de cette forme :
     }
   ],
   "lu": [
-    {"titre": "…", "url": "https://…", "date": "AAAA-MM-JJ", "ligne": "ce que dit la source, en une ligne", "retenu": true, "raison": "pourquoi retenu ou écarté (déjà proposée, plus de 6 mois, sans mesure, marketing…)"}
+    {"titre": "…", "url": "https://…", "date": "AAAA-MM-JJ", "ligne": "ce que dit la source, en une ligne", "retenu": true, "raison": "pourquoi écarté, 2 à 4 mots (déjà proposée, plus de 3 mois, sans mesure, marketing…)"}
   ]
 }
 ```

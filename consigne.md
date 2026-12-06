@@ -31,7 +31,13 @@ son système. Tu ne relis pas les conversations de la semaine : un autre agent s
 Fais au moins 6 recherches web et lis au moins 8 pages. Commence par ce qui est sorti depuis le dernier passage
 (7 derniers jours), puis élargis aux 3 derniers mois.
 
-## Ce que l'utilisateur attend (2 indicateurs validés le 02/12/2026)
+## Ce que l'utilisateur attend
+- **Indicateur principal (06/12/2026) : moins de recadrages.** Un programme compte chaque semaine, dans ses
+  conversations, les fois où il doit recadrer un agent ou le manager (rien n'avance, attente sans suivi, agents mal
+  lancés, mal fermés ou sur la mauvaise machine), pour 100 de ses messages ; objectif ≤ 2. Choisis les pistes qui le
+  feront baisser.
+
+Contrôles du passage (validés le 02/12/2026) :
 - **Au moins 3 pistes nouvelles par semaine**, chacune tirée d'une **source de moins de 3 mois** (date de publication
   ou de dernière version), **jamais proposée avant** (ni la même idée, ni la même source). Un programme le vérifie
   contre l'historique et ouvre chaque adresse.

@@ -3,8 +3,9 @@
 # Chaque lundi (crontab de la machine de l'agent : 4 h 40, rattrapage à 5 h 40 et 6 h 40), il cherche en ligne les
 # derniers articles scientifiques et blogs techniques sur les systèmes hiérarchiques de management d'agents IA et en tire
 # des pistes nouvelles pour le système de l'utilisateur ; mail du lundi 7 h. Il ne relit plus les journées du manager.
-# Indicateurs validés (02/12) : ≥ 3 pistes nouvelles par semaine, chacune d'une source de moins de 3 mois et jamais
-# proposée ; ≥ 25 % des pistes des 4 dernières semaines mises en place (statut « appliquee »).
+# Indicateur principal (06/12) : recadrages d'un agent ou du manager par l'utilisateur, pour 100 de ses messages, par
+# semaine (relevé des frustrations, pistes.py) : ≤ 2. Contrôles (02/12) : ≥ 3 pistes nouvelles par semaine, chacune d'une
+# source de moins de 3 mois et jamais proposée ; ≥ 25 % des pistes des 4 dernières semaines mises en place (« appliquee »).
 #
 # Déroulé : décisions prises en session relevées → contexte stable du système recopié (dossier du manager, des agents
 # permanents, règles du manager ; jamais les conversations) → ANONYMISATION (noms, organisations, adresses,

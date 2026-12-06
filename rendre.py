@@ -6,7 +6,7 @@ resserrée le même jour : streamline), et écrit sur la sortie la ligne de rés
 
 Ordre : phrase à coller dans une session (s'il y a des pistes), titre et date, pistes (idée + chez toi en un
 paragraphe, essai et gain en une ligne chacun, effort, risque et source en pied de carte), une ligne pour les
-sources écartées (les retenues sont déjà dans les pistes), 2 indicateurs (pistes.py indicateurs). « En bref »
+sources écartées (les retenues sont déjà dans les pistes), les indicateurs (pistes.py indicateurs : recadrages, puis les deux contrôles). « En bref »
 seulement quand il n'y a aucune piste (sinon il redit les pistes). Styles écrits dans chaque balise (les clients
 mail retirent souvent les feuilles de style). Sans --apercu : un fragment HTML, déposé dans le rapport du matin
 commun. Avec --apercu : une page complète, fond gris et ligne De / À / Objet (rien n'est envoyé).

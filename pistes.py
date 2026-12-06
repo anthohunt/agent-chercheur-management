@@ -10,8 +10,19 @@ Les pistes d'avant le 02/12/2026 (relecture de la journée du manager) gardent l
                                                                 imprime « RETENUE <id> <titre> » pour chaque nouveau oui
   pistes.py decider     <pistes.json> <id> <oui|non|appliquee> [citation]
   pistes.py enregistrer <pistes.json> <verif.json> <AAAA-MM-JJ> <rapport.json>
-  pistes.py indicateurs <pistes.json> <rapport.json>          → les 3 indicateurs (JSON)"""
-import datetime, json, sys
+  pistes.py indicateurs <pistes.json> <rapport.json>          → les indicateurs (JSON)
+  pistes.py series      [<pistes.json>]                       → les contrôles passage par passage (JSON, tableau des agents)
+
+Indicateur principal (Anthony, 06/12/2026) : « tes interventions de manager : combien de fois par semaine tu dois
+recadrer un agent ou le MANAGER », compté dans ses conversations par le relevé des frustrations (catégories rien_fait_lent
+et agent_mal_gere), pour 100 de ses messages ; objectif ≤ 2. Le mesureur est le module frustrations du tableau des
+agents (variable TABLEAU_AGENTS, par défaut ~/agents-permanents-dash) ; jamais déclaré par l'agent.
+Les deux indicateurs du 02/12 (pistes nouvelles ≥ 3, pistes mises en place ≥ 25 %) restent comme contrôles."""
+import datetime, json, os, sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+TABLEAU = os.environ.get("TABLEAU_AGENTS") or os.path.expanduser("~/agents-permanents-dash")
+OBJECTIF_RECADRAGES = 2
 
 STATUTS = ("oui", "non", "appliquee")
 NOMS = {"aiguillage": "Aiguillage du travail", "suivi": "Suivi des sessions et des agents",
@@ -135,22 +146,62 @@ def enregistrer(f, vf, j, sortie, *_):
     print("%d piste(s) enregistrée(s) : %s" % (len(nouvelles), ", ".join(p["id"] for p in nouvelles) or "aucune"))
 
 
+def recadrages(J=None):
+    """Indicateur principal : recadrages pour 100 messages de la dernière semaine finie avant J (lundi), et la tendance.
+    None si le relevé des frustrations n'est pas lisible sur cette machine."""
+    try:
+        sys.path.insert(0, TABLEAU)
+        import frustrations  # noqa: E402
+        S = frustrations.recadrages_manager_semaines()
+    except Exception:
+        return None
+    J = J or datetime.date.today()
+    lundi = (J - datetime.timedelta(days=J.weekday())).isoformat()
+    return [s for s in S if s["semaine"] < lundi and s["taux"] is not None]
+
+
+def mises_en_place(P, J, exclus=()):
+    """Pistes mises en place parmi celles proposées les 4 semaines avant J (hors celles du passage)."""
+    F = [p for p in P if p.get("id") not in exclus and jour(p.get("date")) and jour(p.get("date")) < J and (J - jour(p.get("date"))).days <= 28]
+    return sum(1 for p in F if p.get("statut") == "appliquee"), len(F)
+
+
 def indicateurs(P, r):
-    """Les 2 indicateurs validés (02/12/2026 ; « adoptées » et « mises en place sous 7 jours » fusionnés le même jour),
-    calculés depuis pistes.json et le rapport du passage :
-    1. pistes nouvelles de ce passage (le contrôle garantit source < 3 mois et jamais proposée) : objectif ≥ 3 ;
-    2. pistes mises en place (statut « appliquee ») parmi celles proposées les 4 semaines d'avant ce passage : objectif ≥ 25 %."""
+    """L'indicateur principal (recadrages, 06/12) puis les deux du 02/12 devenus contrôles, calculés par programme :
+    1. recadrages d'un agent ou du MANAGER pour 100 messages, dernière semaine finie : objectif ≤ 2 ;
+    2. pistes nouvelles de ce passage (le contrôle garantit source < 3 mois et jamais proposée) : objectif ≥ 3 ;
+    3. pistes mises en place (statut « appliquee ») parmi celles proposées les 4 semaines d'avant ce passage : objectif ≥ 25 %."""
     J = jour(r.get("date")) or datetime.date.today()
     ids = {p.get("id") for p in r.get("pistes", [])}
     n1 = len(r.get("pistes", []))
-    F = [p for p in P if p.get("id") not in ids and jour(p.get("date")) and jour(p.get("date")) < J and (J - jour(p.get("date"))).days <= 28]
-    A = [p for p in F if p.get("statut") == "appliquee"]
-    t2 = len(A) / len(F) if F else None
+    a, f = mises_en_place(P, J, ids)
+    t2 = a / f if f else None
+    R = recadrages(J)
+    t0 = R[-1]["taux"] if R else None
     return [
+        {"nom": "Recadrages d'un agent ou du MANAGER, pour 100 messages", "court": "Recadrages (pour 100 messages)",
+         "valeur": ("%.1f" % t0).replace(".", ",") if t0 is not None else "—", "objectif": "≤ %d" % OBJECTIF_RECADRAGES,
+         "ok": t0 is not None and t0 <= OBJECTIF_RECADRAGES,
+         "detail": "%d sur %d messages, semaine du %s" % (R[-1]["n"], R[-1]["lus"], jour(R[-1]["semaine"]).strftime("%d/%m")) if R else "relevé illisible"},
         {"nom": "Pistes nouvelles, sources de moins de 3 mois", "court": "Pistes nouvelles", "valeur": str(n1), "objectif": "≥ 3", "ok": n1 >= 3},
         {"nom": "Pistes mises en place (4 dernières semaines)", "court": "Mises en place (4 semaines)", "valeur": "%d %%" % round(100 * t2) if t2 is not None else "—",
-         "objectif": "≥ 25 %", "ok": t2 is not None and t2 >= .25, "detail": "%d sur %d" % (len(A), len(F))},
+         "objectif": "≥ 25 %", "ok": t2 is not None and t2 >= .25, "detail": "%d sur %d" % (a, f)},
     ]
+
+
+def series(f=None):
+    """Les deux contrôles passage par passage, pour les bâtonnets du tableau des agents :
+    [{date, nouvelles, mises_en_place (%, None sans piste des 4 semaines d'avant), detail}]."""
+    P = lire(f or os.path.join(ICI, "donnees", "pistes.json"))
+    out = []
+    for d in sorted({p["date"][:10] for p in P if jour(p.get("date"))}):
+        J = jour(d)
+        L = [p for p in P if str(p.get("date"))[:10] == d]
+        a, n = mises_en_place(P, J, {p.get("id") for p in L})
+        out.append({"date": d, "nouvelles": len(L), "mises_en_place": round(100 * a / n) if n else None,
+                    "detail": "%d sur %d" % (a, n)})
+    return out
+
 
 if __name__ == "__main__":
     a = sys.argv[1:]
@@ -159,4 +210,5 @@ if __name__ == "__main__":
     {"historique": lambda: historique(a[1]), "reponses": lambda: reponses(a[1], a[2]),
      "decider": lambda: decider(a[1], a[2], a[3], a[4] if len(a) > 4 else ""),
      "enregistrer": lambda: enregistrer(*a[1:5]),
+     "series": lambda: print(json.dumps(series(a[1] if len(a) > 1 else None), ensure_ascii=False, indent=1)),
      "indicateurs": lambda: print(json.dumps(indicateurs(lire(a[1]), json.load(open(a[2], encoding="utf-8"))), ensure_ascii=False, indent=1))}[a[0]]()

@@ -13,7 +13,7 @@ Every Monday, it reads the latest research and engineering blogs on hierarchical
 - **Reads what is new on hierarchical agent management**: arXiv (cs.MA, cs.AI, cs.SE), AAMAS, NeurIPS, ICLR, ICML and ACL papers, Semantic Scholar citations; engineering blogs of Anthropic (and the Claude Code changelog), OpenAI, Google DeepMind, Microsoft Research (AutoGen, Magentic-One), LangChain (LangGraph), CrewAI; practitioners such as Simon Willison, Lilian Weng, Hamel Husain, Eugene Yan, Latent Space; rising GitHub repositories (OpenHands, MetaGPT). Medium, LinkedIn posts, marketing and anything older than 6 months are excluded.
 - **Suggests at least 3 new leads a week.** Each lead comes from a source less than 3 months old that was never used before, and says what it would change in your system, a risk-free trial with its success measure, the expected gain, effort and risk.
 - **Knows your system from a short, stable description** (the manager's notes and rules, the list of permanent agents), anonymised; it never reads the day's conversations.
-- **Sends the Monday 7 a.m. email**: a sentence to paste into a Claude Code session, the leads to decide (idea, trial, gain), one line for the dropped sources and its two indicators.
+- **Sends the Monday 7 a.m. email**: a sentence to paste into a Claude Code session, the leads to decide (idea, trial, gain), one line for the dropped sources and its indicators.
 
 ## How it works
 
@@ -39,12 +39,13 @@ flowchart TD
 - **No excluded domain** (Medium, LinkedIn) and **an address that answers**.
 - **Every field filled** (idea, what it changes for you, trial, gain, effort, risk) and **a minimum of research**: 6 web searches and 8 pages read, counted in the session transcript.
 
-### Its indicators, computed from `pistes.json`
+### Its indicators, computed by a program, never declared by the agent
 
 | Indicator | Target |
 |---|---|
-| New leads this week, sources less than 3 months old | ≥ 3 |
-| Leads put in place (`decider <id> appliquee`) among those of the 4 previous weeks | ≥ 25 % |
+| **Main:** times a week the user has to set an agent or the manager straight (nothing moving, agents badly run), per 100 of the user's messages, counted in the conversations by an independent frustration log | ≤ 2 |
+| Check: new leads this week, sources less than 3 months old (`pistes.json`) | ≥ 3 |
+| Check: leads put in place (`decider <id> appliquee`) among those of the 4 previous weeks | ≥ 25 % |
 
 ### Privacy
 
@@ -97,7 +98,7 @@ Crontab of the agent's machine: Monday 4:40 a.m., with catch-up runs at 5:40 and
 | `garde-recherche.py` | The hook that refuses searches that are too precise. |
 | `consigne.md`, `consigne-reprise.md`, `consigne-essai.md`, `LISEZMOI-contexte.md` | What the agent receives. |
 | `verifier.py` | The check of each lead (fresh source, never proposed, excluded domains, address that answers) and of the effort. |
-| `pistes.py` | The register of leads (numbers `M<ddmm>-n`, decisions, history) and the three indicators. |
+| `pistes.py` | The register of leads (numbers `M<ddmm>-n`, decisions, history) and the indicators. |
 | `rendre.py` | The Monday email (Notion style, inline styles for mail clients; `--apercu` for a preview page) and the summary line for the agents' board. |
 | `lire-reponses.py`, `programmer-mail.sh` | On the machine with the mailbox: read the replies (read-only), queue the email. |
 | `deployer.sh` | Copy the code to the machine that runs the agent. |
@@ -126,7 +127,7 @@ Chaque lundi, il lit la recherche et les blogs techniques récents sur le manage
 - **Lit ce qui sort sur le management hiérarchique d'agents** : arXiv (cs.MA, cs.AI, cs.SE), actes d'AAMAS, NeurIPS, ICLR, ICML et ACL, citations suivies sur Semantic Scholar ; blogs d'Anthropic (et changelog de Claude Code), OpenAI, Google DeepMind, Microsoft Research (AutoGen, Magentic-One), LangChain (LangGraph), CrewAI ; praticiens (Simon Willison, Lilian Weng, Hamel Husain, Eugene Yan, Latent Space) ; dépôts GitHub montants (OpenHands, MetaGPT). Exclus : Medium, posts LinkedIn, contenus marketing, tout ce qui a plus de 6 mois.
 - **Propose au moins 3 pistes nouvelles par semaine.** Chacune vient d'une source de moins de 3 mois jamais utilisée, et dit ce qu'elle changerait chez toi, un essai sans risque avec sa mesure de succès, le gain attendu, l'effort et le risque.
 - **Connaît ton système par une description courte et stable** (dossier et règles du manager, liste des agents permanents), anonymisée ; il ne lit jamais les conversations du jour.
-- **Envoie le mail du lundi 7 h** : une phrase à coller dans une session Claude Code, les pistes à décider (idée, essai, gain), une ligne pour les sources écartées et ses deux indicateurs.
+- **Envoie le mail du lundi 7 h** : une phrase à coller dans une session Claude Code, les pistes à décider (idée, essai, gain), une ligne pour les sources écartées et ses indicateurs.
 
 ### Comment il marche
 
@@ -152,12 +153,13 @@ flowchart TD
 - **Aucun domaine exclu** (Medium, LinkedIn) et **une adresse qui répond**.
 - **Tous les champs remplis** (idée, chez toi, essai, gain, effort, risque) et **un minimum de recherche** : 6 recherches web et 8 pages lues, comptées dans la transcription de la session.
 
-#### Ses indicateurs, calculés depuis `pistes.json`
+#### Ses indicateurs, calculés par programme, jamais déclarés par l'agent
 
 | Indicateur | Objectif |
 |---|---|
-| Pistes nouvelles de la semaine, sources de moins de 3 mois | ≥ 3 |
-| Pistes mises en place (`decider <id> appliquee`) parmi celles des 4 semaines d'avant | ≥ 25 % |
+| **Principal :** fois par semaine où l'utilisateur doit recadrer un agent ou le manager (rien n'avance, agents mal gérés), pour 100 de ses messages, comptées dans ses conversations par un relevé des frustrations indépendant | ≤ 2 |
+| Contrôle : pistes nouvelles de la semaine, sources de moins de 3 mois (`pistes.json`) | ≥ 3 |
+| Contrôle : pistes mises en place (`decider <id> appliquee`) parmi celles des 4 semaines d'avant | ≥ 25 % |
 
 #### Confidentialité
 
@@ -210,7 +212,7 @@ Crontab de la machine de l'agent : le lundi à 4 h 40, rattrapage à 5 h 40 et 6
 | `garde-recherche.py` | Le crochet qui refuse les recherches trop précises. |
 | `consigne.md`, `consigne-reprise.md`, `consigne-essai.md`, `LISEZMOI-contexte.md` | Ce que l'agent reçoit. |
 | `verifier.py` | Le contrôle de chaque piste (source fraîche, jamais proposée, domaines exclus, adresse qui répond) et de l'effort. |
-| `pistes.py` | Le registre des pistes (numéros `M<jjmm>-n`, décisions, historique) et les trois indicateurs. |
+| `pistes.py` | Le registre des pistes (numéros `M<jjmm>-n`, décisions, historique) et les indicateurs. |
 | `rendre.py` | Le mail du lundi (style Notion, styles dans chaque balise pour les clients mail ; `--apercu` pour une page d'aperçu) et la ligne de résumé du tableau des agents. |
 | `lire-reponses.py`, `programmer-mail.sh` | Sur la machine qui a la boîte mail : relever les réponses (lecture seule), mettre le mail dans la file d'envoi. |
 | `deployer.sh` | Copier le code vers la machine qui fait tourner l'agent. |

@@ -34,6 +34,17 @@ if [ "${FORCE:-0}" != 1 ]; then
   [ -f "$D/logs/$K.lance" ] && exit 0          # déjà passé ce matin
 fi
 exec 9>/tmp/chercheur-management.lock; flock -n 9 || { echo "un passage tourne déjà"; exit 1; }
+# Un seul passage par semaine, même forcé (07/12 : l'ordonnanceur du laptop a relancé le soir un passage déjà fait à
+# 4 h 40 ; le second a écrasé le rapport et doublé le mail). Refaire exprès : REFAIRE=1.
+if [ "$MODE" = passe ] && [ "${REFAIRE:-0}" != 1 ]; then
+  for k in $(seq 0 6); do
+    jj=$(TZ=Europe/Paris date -d "$J -$k day" +%F)
+    if [ -s "$D/rapports/$jj.json" ] && [ -e "$D/rapports/$jj.envoye" ]; then
+      echo "passage de la semaine déjà fait le $jj (rapport et mail) : rien à refaire" >> "$D/logs/$K.log"; exit 0
+    fi
+    [ "$(date -d "$jj" +%u)" = 1 ] && break   # la semaine commence le lundi
+  done
+fi
 
 DEST=""; VPS_DIR=""; MANAGER_DIR=""; BOITE_IDENTIFIANTS=""; SIGNALER=""; TABLEAU_URL=""
 # CONTEXTE : le contexte stable lu par l'agent, « nom-dans-le-dossier=chemin sur la machine du manager » séparés par des

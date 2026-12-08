@@ -136,7 +136,7 @@ if [ "$RC" = 75 ]; then   # lanceur sur poste de calcul : aucune machine libre (
 fi
 
 # 5. Contrôle du critère par programme ; une reprise au plus si quelque chose manque
-verif() { python3 "$ICI/verifier.py" "$W/sortie/rapport.json" "$D/pistes.json" "$J" "$SESSF" $PL > "$D/logs/$K.verif.json" 2>> "$L"; }
+verif() { GARDE_JOURNAL="$D/logs/$K.garde.jsonl" python3 "$ICI/verifier.py" "$W/sortie/rapport.json" "$D/pistes.json" "$J" "$SESSF" $PL > "$D/logs/$K.verif.json" 2>> "$L"; }
 verif
 if ! python3 -c "import json,sys;sys.exit(0 if json.load(open('$D/logs/$K.verif.json'))['ok'] else 1)" 2>/dev/null; then
   export MANQUE="$(python3 -c "import json;print(' ; '.join(json.load(open('$D/logs/$K.verif.json'))['manque']))" 2>/dev/null || echo "rapport illisible")"

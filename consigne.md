@@ -79,12 +79,12 @@ Un seul objet JSON, exactement de cette forme :
   "pistes": [
     {
       "domaine": "aiguillage | suivi | decisions | ressources | communication",
-      "titre": "le nom de la piste, 6 mots au plus, dit comme une action",
-      "source": {"titre": "titre exact", "url": "https://…", "date": "AAAA-MM-JJ", "auteurs": "Nom et al.", "publie": "arXiv | blog Anthropic | …"},
+      "titre": "l'idée en 6 mots au plus, dite comme une action (mêmes mots que idee)",
+      "source": {"titre": "titre exact", "url": "l'adresse exacte que tu as ouverte", "date": "AAAA-MM-JJ", "auteurs": "noms lus sur la page (Authors), jamais « non repris »", "publie": "arXiv | blog Anthropic | …"},
       "idee": "une phrase simple, 15 mots au plus",
-      "chez_toi": "le fait chez l'utilisateur qui rend la piste utile, 12 mots au plus (date ou chiffre)",
-      "essai": "<essai sans risque> ; réussi si <mesure>, 15 mots au plus",
-      "gain": {"chiffre": "1 à 1,5 %", "suite": "du quota de la semaine"},
+      "chez_toi": "fait lu dans contexte/, avec sa date ou son chiffre, 12 mots au plus ; « existe déjà : … » si c'est le cas",
+      "essai": "Rejouer <N> cas passés (journaux, copie) avec … ; réussi si <mesure>, 15 mots au plus",
+      "gain": {"chiffre": "-0,5", "suite": "recadrage pour 100 messages (portée de la mesure : sur quoi elle vaut)"},
       "effort": "petit | moyen | gros",
       "risque": "en 2 à 4 mots : « faible », « touche aux secrets »…",
       "risque_detail": "ce qui pourrait mal tourner, en une phrase (facultatif)"

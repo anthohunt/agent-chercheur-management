@@ -18,6 +18,6 @@ SUFFIXE=""; [[ "$J" == *-14h ]] && SUFFIXE="-14h"
 [[ "$SUJET64" =~ ^[A-Za-z0-9+/=]+$ ]] || { echo "objet invalide"; exit 1; }
 # Rapport du matin commun (facultatif) : si DEPOT_CMD est réglé (programmer-mail.local), le mail est déposé dans ce
 # rapport au lieu d'être programmé ; DEPOT_CMD reçoit : <agent> --sujet <objet> --html-file <fichier>.
-if [ -n "${DEPOT_CMD:-}" ]; then exec $DEPOT_CMD "${DEPOT_AGENT:-management}$SUFFIXE" --sujet "$(echo "$SUJET64" | base64 -d)" --html-file "$F"; fi
+if [ -n "${DEPOT_CMD:-}" ]; then exec $DEPOT_CMD "${DEPOT_AGENT:-management}$SUFFIXE" --sujet "$(echo "$SUJET64" | base64 -d)" --html-file "$F" --date "${J:0:10}"; fi   # le jour du passage : un passage du soir part tout de suite (07/12), pas le lendemain
 case "${1:-}" in --at) [[ "${2:-}" =~ ^[0-9-]+T[0-9:]+$ ]] || exit 1;; --in) [[ "${2:-}" =~ ^[0-9]+[mhd]$ ]] || exit 1;; *) echo "quand ?"; exit 1;; esac
 ssh -o BatchMode=yes "$ROOT_SSH" "cd '$FILE_MAILS' && python3 schedule.py add --account $COMPTE_MAIL --to '$DEST' --subject \"\$(echo $SUJET64 | base64 -d)\" --html-file '$F' $1 $2"

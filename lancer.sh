@@ -44,6 +44,7 @@ CONTEXTE=""
 # lanceur qui fait tourner le passage ailleurs (perso-claude : poste de calcul, copie de travail effacée et vérifiée).
 MACHINE_DU_MANAGER=""; CLAUDE_CMD=claude; JETON_FICHIER="$HOME/.claude-%s/.oauth-token"; CONFIG_CLAUDE="$HOME/.claude-%s"
 [ -f "$ICI/donnees/lancer.local" ] && . "$ICI/donnees/lancer.local"
+[ -n "${MOTEUR_CMD:-}" ] && CLAUDE_CMD="$MOTEUR_CMD"   # agents locaux (07/12) : le laptop fait réfléchir Qwen 4 (pont claude-qwen)
 [ -n "$VPS_DIR" ] && [ -n "$MANAGER_DIR" ] || { echo "donnees/lancer.local incomplet (VPS_DIR, MANAGER_DIR)"; exit 2; }
 CONTEXTE="${CONTEXTE:-regles/CLAUDE-manager.md=$MANAGER_DIR/CLAUDE.md regles/privileges.md=$MANAGER_DIR/privileges.md regles/delegation.md=$MANAGER_DIR/delegation.md}"
 export TABLEAU_URL DEST

@@ -142,7 +142,8 @@ if ! python3 -c "import json,sys;sys.exit(0 if json.load(open('$D/logs/$K.verif.
   export MANQUE="$(python3 -c "import json;print(' ; '.join(json.load(open('$D/logs/$K.verif.json'))['manque']))" 2>/dev/null || echo "rapport illisible")"
   log "reprise : $MANQUE"
   perl -pe 's/\{\{(\w+)\}\}/$ENV{$1}/g' "$ICI/consigne-reprise.md" > "$D/logs/$K.reprise.md"
-  lance "$D/logs/$K.reprise.md" --resume
+  # 14/12 : la reprise relançait la recherche et a usé ses 90 tours sans rendu ; elle corrige seulement, en 30 tours (pont Qwen)
+  QWEN_MAX_TOURS=30 lance "$D/logs/$K.reprise.md" --resume
   verif
 fi
 cp "$W/sortie/rapport.json" "$D/logs/$K.rapport-brut.json" 2>/dev/null
@@ -161,16 +162,20 @@ PY
 # 6. Pistes numérotées (M<jjmm>-n), rapport et mail (même sans piste : sources lues et indicateurs)
 python3 "$ICI/pistes.py" enregistrer "$D/pistes.json" "$D/logs/$K.verif.json" "$J" "$D/rapports/$K.json" >> "$L" 2>&1
 python3 "$ICI/rendre.py" "$D/rapports/$K.json" "$D/pistes.json" "$D/rapports/$K.html" >> "$L" 2>&1   # écrit la ligne **résumé**
+python3 "$ICI/bilan.py" "$C" "$D/logs/$K.verif.json" >> "$C" 2>> "$L"   # bilan du tableau : le compte réel des pistes (14/12)
 OK=$(python3 -c "import json;print(1 if json.load(open('$D/logs/$K.verif.json'))['ok'] else 0)" 2>/dev/null || echo 0)
 SUJET=$(python3 -c "import json;print(json.load(open('$D/rapports/$K.json'))['sujet'])" 2>/dev/null || echo "Management d'agents : aucune piste solide cette semaine")
 if [ "$MODE" != essai ] && [ -n "$DEST" ] && [ -s "$D/rapports/$K.html" ]; then
   if [ "$(TZ=Europe/Paris date +%H%M)" -lt 0655 ]; then QUAND="--at ${J}T07:00"; else QUAND="--in 2m"; fi
   if distant "mkdir -p $VPS_DIR/mails && find $VPS_DIR/mails -name '*.html' -mtime +30 -delete; cat > $VPS_DIR/mails/$K.html" < "$D/rapports/$K.html" \
      && distant "$VPS_DIR/programmer-mail.sh $K '$DEST' $(printf %s "$SUJET" | base64 -w0) $QUAND" >> "$L" 2>&1; then
-    touch "$D/rapports/$K.envoye"; log "mail programmé ($QUAND)"
+    # 14/12 : « mail programmé (--in 2m) » écrit alors que le mail était seulement déposé au mail du matin
+    touch "$D/rapports/$K.envoye"; log "mail confié ($(grep -q '^DEPOT_CMD=.' "$VPS_DIR/programmer-mail.local" 2>/dev/null && echo "déposé au mail du matin, envoi par lui" || echo "programmé $QUAND"))"
   else
     log "mail non programmé (machine du manager injoignable ou file des mails refusée)"
   fi
 fi
 rm -rf "$W"
-[ "$OK" = 1 ] && log "fin passe : code 0 $(date -u +%FT%TZ)" || log "fin passe : code 1 $(date -u +%FT%TZ) (critère non rempli)"
+# 14/12 : « code 1 (critère non rempli) » au journal mais sortie 0, donc agent-cycle voyait un passage réussi
+[ "$OK" = 1 ] && { log "fin passe : code 0 $(date -u +%FT%TZ)"; exit 0; }
+log "fin passe : code 1 $(date -u +%FT%TZ) (critère non rempli)"; exit 1

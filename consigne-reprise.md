@@ -1,10 +1,10 @@
 Le contrôle de ton rapport de la semaine du {{DATE}} a trouvé ceci : {{MANQUE}}.
 
-Reprends : cherche encore ce qui manque (autres recherches en termes généraux dans le cadre de sources de la consigne,
-autres pages lues ; une source doit avoir moins de 3 mois, une date AAAA-MM-JJ, une adresse qui répond, et n'avoir
-jamais servi à une piste de `historique.md` ; Medium et LinkedIn sont exclus), puis réécris `sortie/rapport.json` en
-entier, dans la même forme, avec `lu` à jour. Garde les pistes qui étaient bonnes. S'il n'y a rien de solide, écris
-moins de pistes plutôt qu'une piste faible. Ta réponse finale tient en une ligne.
+Corrige seulement ces points dans `sortie/rapport.json` (Edit), sans refaire ta recherche : un « chez toi » se
+reprend dans `contexte/` (un fait daté ou chiffré) ; des auteurs, sur la ligne « Auteurs : » de la page ; une
+mesure, dans le résumé de la source déjà lu. Ne cherche de nouvelles sources que s'il manque des pistes ou des
+pages lues. Une piste que tu ne peux pas compléter, retire-la. Garde le reste tel quel. Ta réponse finale tient
+en une ligne.
 
 ## Bilan du passage (tableau des agents permanents)
 

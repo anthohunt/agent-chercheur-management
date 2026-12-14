@@ -70,7 +70,7 @@ def carte(p):
     gain = ("<b>%s</b> %s" % (E(g.get("chiffre", "")), E(g.get("suite", "")))).strip() if isinstance(g, dict) else fort(g)
     chez = str(p.get("chez_toi") or "").strip()
     idee = fort(phrase1(p.get("idee"))) + (' <span style="color:%s">Chez toi :</span> %s' % (GRIS, fort(chez[:1].lower() + chez[1:] if chez[:2] != chez[:2].upper() else chez)) if chez else "")
-    lignes = [("Essai", fort(p.get("essai"))), ("Gain", gain)]
+    lignes = [("Mesuré", fort(s.get("mesure"))), ("Essai", fort(p.get("essai"))), ("Gain", gain)]   # 14/12 : ce que la source a mesuré
     dl = "".join('<tr><td width="52" style="width:52px;color:%s;padding:0 8px 4px 0;vertical-align:top;font-size:13px;line-height:1.55">%s</td>'
                  '<td style="padding:0 0 4px;vertical-align:top;%s">%s</td></tr>' % (GRIS, E(k), LIGNE, v) for k, v in lignes if v)
     eff = str(p.get("effort") or "?").strip().lower()

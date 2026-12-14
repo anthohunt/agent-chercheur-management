@@ -80,9 +80,9 @@ Un seul objet JSON, exactement de cette forme :
     {
       "domaine": "aiguillage | suivi | decisions | ressources | communication",
       "titre": "l'idée en 6 mots au plus, dite comme une action (mêmes mots que idee)",
-      "source": {"titre": "titre exact", "url": "l'adresse exacte que tu as ouverte", "date": "AAAA-MM-JJ", "auteurs": "noms lus sur la page (Authors), jamais « non repris »", "publie": "arXiv | blog Anthropic | …"},
+      "source": {"titre": "titre exact", "url": "l'adresse exacte que tu as ouverte", "date": "AAAA-MM-JJ", "auteurs": "noms de la ligne « Auteurs : » de la page lue", "publie": "arXiv | blog Anthropic | …", "mesure": "ce qu'elle a mesuré, sur quoi (agents réels ou modèle), ses chiffres et où ils s'inversent, 25 mots au plus"},
       "idee": "une phrase simple, 15 mots au plus",
-      "chez_toi": "fait lu dans contexte/, avec sa date ou son chiffre, 12 mots au plus ; « existe déjà : … » si c'est le cas",
+      "chez_toi": "fait lu dans contexte/ (jamais « rien de lu »), avec sa date ou son chiffre, 12 mots au plus ; si c'est déjà en place, ce n'est pas une piste",
       "essai": "Rejouer <N> cas passés (journaux, copie) avec … ; réussi si <mesure>, 15 mots au plus",
       "gain": {"chiffre": "-0,5", "suite": "recadrage pour 100 messages (portée de la mesure : sur quoi elle vaut)"},
       "effort": "petit | moyen | gros",
@@ -91,7 +91,7 @@ Un seul objet JSON, exactement de cette forme :
     }
   ],
   "lu": [
-    {"titre": "…", "url": "https://…", "date": "AAAA-MM-JJ", "ligne": "ce que dit la source, en une ligne", "retenu": true, "raison": "pourquoi écarté, 2 à 4 mots (déjà proposée, plus de 3 mois, sans mesure, marketing…)"}
+    {"titre": "…", "url": "https://…", "date": "AAAA-MM-JJ", "ligne": "ce que dit la source, en une ligne", "retenu": true, "raison": "pourquoi écarté, un seul de : déjà proposée, plus de 3 mois, sans mesure, marketing, hors sujet"}
   ]
 }
 ```

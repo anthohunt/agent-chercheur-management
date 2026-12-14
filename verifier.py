@@ -117,7 +117,16 @@ def auteurs_page(u):
     noms = [n.replace(",", " ").split()[0] if "," in n else n.strip().split()[-1] for n in noms if n.strip()]
     return "" if not noms else ", ".join(noms[:4]) + (" et al." if len(noms) > 4 else "")
 
-SANS_AUTEUR = re.compile(r"^\s*$|non (repris|list|indiqu|disponible|pr[ée]cis)|inconnu|\bn/?a\b|\?", re.I)
+
+def auteurs_justes(ecrit, page):
+    """14/12 : « autes », « X (à confirmer) » passaient. Les auteurs lus à la source font foi : l'écrit est gardé s'il
+    nomme au moins un des noms de la page, sinon remplacé par ceux de la page."""
+    noms = {norm(n) for n in re.findall(r"[^\W\d_][\w'-]{2,}", page) if n.lower() not in ("al",)}
+    return bool(noms & {norm(n) for n in re.findall(r"[^\W\d_][\w'-]{2,}", ecrit or "")})
+
+SANS_AUTEUR = re.compile(r"^\s*$|non (repris|list|indiqu|disponible|pr[ée]cis|lu)|inconnu|illisible|confirmer|\bn/?a\b|\?", re.I)
+RIEN_LU = re.compile(r"rien (de )?lu|rien trouv|pas lu|non lu", re.I)   # 14/12 : « Rien de lu » dans le chez toi
+MOTIFS = re.compile(r"auteur|illisible|non v[ée]rifiable", re.I)          # 14/12 : 7 sources écartées pour « auteur non vérifiable »
 # essai qui toucherait au système en service (07/12 : « redémarrer 5 sessions », « script pour un vrai chantier »)
 ESSAI_RISQUE = re.compile(r"\b(red[ée]marrer|relancer|arr[êe]ter|fermer|supprimer|effacer|envoyer)\b|en service|en production|vrais? chantiers?|vraies sessions", re.I)
 ESSAI_A_PART = re.compile(r"copie|journa|pass[ée]|historique|archiv|rejou|simul|faux|fictif|test|à blanc|hors service", re.I)
@@ -227,13 +236,17 @@ def main():
                         raison = "déjà proposée (proche de « %s »)" % t[:80]
                         break
                 if not raison:
+                    a = auteurs_page(u)
+                    if a and (SANS_AUTEUR.search(str(s.get("auteurs") or "")) or not auteurs_justes(s.get("auteurs"), a)):
+                        s = dict(s, auteurs=a)   # donnée réparée par programme : les noms de la source
                     if SANS_AUTEUR.search(str(s.get("auteurs") or "")):
-                        a = auteurs_page(u)
-                        s = dict(s, auteurs=a) if a else s
-                    if SANS_AUTEUR.search(str(s.get("auteurs") or "")):
-                        out["manque"].append("« %s » : auteurs absents, lis-les sur la page de la source" % titre[:60])
-                    if not re.search(r"\d", str(p.get("chez_toi", ""))):
+                        out["manque"].append("« %s » : auteurs absents, lis-les sur la page de la source (ligne « Auteurs : »)" % titre[:60])
+                    if not re.search(r"\d", str(s.get("mesure", ""))):
+                        out["manque"].append("« %s » : source.mesure manque (ce que la source a mesuré, sur quoi, avec ses chiffres)" % titre[:60])
+                    if not re.search(r"\d", str(p.get("chez_toi", ""))) or RIEN_LU.search(str(p.get("chez_toi", ""))):
                         out["manque"].append("« %s » : le « chez toi » n'a ni date ni chiffre tiré de contexte/" % titre[:60])
+                    if re.match(r"\s*existe d[ée]j[àa]", str(p.get("chez_toi", "")), re.I):   # 14/12 : piste déjà en place
+                        out["manque"].append("« %s » : le « chez toi » dit que ça existe déjà : retire la piste" % titre[:60])
                     if ESSAI_RISQUE.search(str(p.get("essai", ""))) or not ESSAI_A_PART.search(str(p.get("essai", ""))):
                         out["manque"].append("« %s » : l'essai touche au système en service ; refais-le sur une copie ou des journaux passés" % titre[:60])
                     out["valides"].append(dict(p, domaine=str(p["domaine"]).strip().lower(), titre=titre,
@@ -260,6 +273,8 @@ def main():
         vus.add(k)
         y = {c: str(x.get(c, ""))[:400] for c in ("titre", "url", "date", "ligne", "raison")}
         y["retenu"] = k in gardees
+        if not x.get("retenu") and MOTIFS.search(y["raison"]):
+            out["manque"].append("« %s » écartée pour « %s » : ce n'est pas un motif (les auteurs sont sur la ligne « Auteurs : » de la page)" % (y["titre"][:50], y["raison"][:40]))
         if not y["retenu"] and x.get("retenu"):
             y["raison"] = "écartée au contrôle : " + refus.get(k, "piste non gardée")
         elif not y["retenu"] and exclu(x["url"]):
